@@ -111,6 +111,29 @@ _MODIFIED_PATTERN = re.compile(
 )
 
 
+# After a verb's first filename, more filenames can follow as a list:
+# "created `a.py` and `b.py`", "updated a.py, b.py, and c.py". Each list item
+# must be a filename right after the separator, so "added `a.py` and ran the
+# tests" stays a single claim.
+_CLOSE = r"[`'\")\]]?"  # optional closing quote/bracket after a filename
+_LIST_NEXT = re.compile(
+    rf"{_CLOSE}(?:\s*,\s*(?:and\s+)?|\s+(?:and|plus|&)\s+|\s+as\s+well\s+as\s+){_WRAP}(?P<target>{_FILE})",
+    re.IGNORECASE,
+)
+
+
+def _targets(pattern: re.Pattern[str], line: str) -> list[str]:
+    """Every filename ``pattern`` claims in ``line``, including listed ones."""
+    targets: list[str] = []
+    for match in pattern.finditer(line):
+        targets.append(match.group("target"))
+        pos = match.end()
+        while (nxt := _LIST_NEXT.match(line, pos)) is not None:
+            targets.append(nxt.group("target"))
+            pos = nxt.end()
+    return targets
+
+
 def _normalize_target(raw: str) -> str | None:
     target = raw.strip().strip("`'\"()[]<>,.")
     target = target.replace("\\", "/")
@@ -134,13 +157,13 @@ def extract_claims(text: str) -> list[Claim]:
             if pattern.search(line):
                 add(ctype, line, lineno)
 
-        for match in _CREATED_PATTERN.finditer(line):
-            target = _normalize_target(match.group("target"))
+        for raw in _targets(_CREATED_PATTERN, line):
+            target = _normalize_target(raw)
             if target:
                 add(ClaimType.FILE_EXISTS, line, lineno, target)
 
-        for match in _MODIFIED_PATTERN.finditer(line):
-            target = _normalize_target(match.group("target"))
+        for raw in _targets(_MODIFIED_PATTERN, line):
+            target = _normalize_target(raw)
             # A "created" claim already implies the file should exist; don't
             # double-count the same path as merely "modified".
             if target and (ClaimType.FILE_EXISTS, target) not in seen:

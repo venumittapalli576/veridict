@@ -83,3 +83,32 @@ def test_line_numbers_recorded():
     claims = extract_claims("intro line\nall tests pass")
     test_claim = next(c for c in claims if c.type is ClaimType.TESTS_PASS)
     assert test_claim.line == 2
+
+
+def _file_targets(text, ctype):
+    return [c.target for c in extract_claims(text) if c.type is ctype]
+
+
+def test_every_listed_created_file_is_claimed():
+    # One verb, several files: each one is a separate checkable claim.
+    assert _file_targets("I added `greet.py` and `test_greet.py`.", ClaimType.FILE_EXISTS) == [
+        "greet.py",
+        "test_greet.py",
+    ]
+    assert _file_targets("Created a.py, b.py, and src/c.py.", ClaimType.FILE_EXISTS) == ["a.py", "b.py", "src/c.py"]
+    assert _file_targets("Wrote `x.md` as well as `y.md`", ClaimType.FILE_EXISTS) == ["x.md", "y.md"]
+
+
+def test_every_listed_modified_file_is_claimed():
+    assert _file_targets("Updated `config.py` and `README.md`.", ClaimType.FILE_MODIFIED) == ["config.py", "README.md"]
+
+
+def test_list_stops_at_non_filename():
+    # "and" followed by anything but a filename ends the list.
+    text = "I added `a.py` and ran the tests in tests/test_a.py."
+    assert _file_targets(text, ClaimType.FILE_EXISTS) == ["a.py"]
+
+
+def test_method_call_in_a_list_is_not_a_file():
+    text = "Changed `util.py` and `x.split('=')` handling."
+    assert _file_targets(text, ClaimType.FILE_MODIFIED) == ["util.py"]
