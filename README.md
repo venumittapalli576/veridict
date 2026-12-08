@@ -365,10 +365,10 @@ it on your own agent.
 
 ## Limitations
 
-- **Claim extraction is pattern-based.** It catches common phrasings, not
-  every sentence. One verb links to one file, so "I added `a.py` and `b.py`"
-  yields a claim about `a.py` only; "added `a.py` and added `b.py`" yields
-  both. Claims it doesn't extract are simply not checked.
+- **Claim extraction is pattern-based.** It catches common phrasings
+  ("created `a.py`", "all tests pass"), not every sentence. Claims it doesn't
+  extract are simply not checked, so `veridict check --json` is worth a look
+  to see exactly which claims it found.
 - **It only checks what can be checked.** "The code is cleaner now" will
   never get a verdict.
 - **Secret scanning is shape-based**, so it can miss unusual formats and can
