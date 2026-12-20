@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Claim extractor: every listed file is checked.** "I added `a.py` and
+  `b.py`" used to yield a claim about `a.py` only, so a missing `b.py` went
+  unchecked. Filenames listed after one verb (joined by commas, "and",
+  "plus", "&" or "as well as") now each become their own claim. A list stops
+  at the first item that isn't a filename. On the published benchmark
+  summaries this adds one claim (opus, `two-failures`: `validators.py`).
+
 ## [0.2.1] — 2026-06-12
 
 ### Fixed
